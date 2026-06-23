@@ -1,0 +1,2 @@
+peft_method: loftq
+load_in_4bit: true

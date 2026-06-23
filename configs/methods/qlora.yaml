@@ -1,0 +1,2 @@
+peft_method: qlora
+load_in_4bit: true

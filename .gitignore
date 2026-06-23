@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+*.egg
+.venv/
+venv/
+env/
+
+# ML artifacts (never commit weights or run outputs)
+outputs/
+checkpoints/
+logs/
+wandb/
+*.pt
+*.bin
+*.safetensors
+*.ckpt
+
+# Research / personal — keep papers and private notes out of this public repo
+*.tex
+*.pdf
+*.docx
+*.pptx
+*.zip
+SUBMISSION*
+*_metadata.txt
+CODEX*
+ENDORSEMENT*
+personal/
+private/
+notes/
+research/
+papers/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Secrets
+.env
+.env.*
+*.pem
+credentials*

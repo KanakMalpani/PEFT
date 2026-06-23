@@ -1,0 +1,3 @@
+model_name: meta-llama/Meta-Llama-3-8B-Instruct
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 128

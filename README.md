@@ -1,0 +1,95 @@
+# PEFT-SLM
+
+Open-source toolkit for **parameter-efficient fine-tuning (PEFT)** of small language models on **consumer GPUs**: training, benchmark evaluation, and systems profiling.
+
+Supports **LoRA, QLoRA, DoRA, PiSSA, LoftQ, and AdaLoRA** on Qwen2.5 and Llama-3 instruct checkpoints.
+
+## Features
+
+- **Training** — TRL `SFTTrainer` + Hugging Face PEFT (ChatML formatting for MetaMathQA)
+- **Evaluation** — greedy GSM8K / MATH exact-match scoring
+- **Profiling** — peak VRAM, tokens/s, estimated Wh/10k tokens
+- **Configs** — YAML stacks per method (`configs/methods/`) and model (`configs/models/`)
+
+## Quick start
+
+```bash
+git clone https://github.com/KanakMalpani/PEFT.git
+cd PEFT
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+pip install -e .
+pip install -r requirements.txt
+
+# Optional: FlashAttention-2
+# pip install flash-attn --no-build-isolation
+```
+
+### Train (example: PiSSA on Qwen2.5-1.5B, seed 42)
+
+```bash
+python scripts/run_train.py --method pissa --model qwen2.5-1.5b --seed 42
+```
+
+Output: `outputs/qwen2.5-1.5b_pissa_seed42/`
+
+### Train three seeds (reproducibility protocol)
+
+```bash
+python scripts/run_train.py --method lora --model qwen2.5-1.5b --all_seeds
+```
+
+### Evaluate GSM8K + MATH
+
+```bash
+python peft_slm/evaluate.py --model_path outputs/qwen2.5-1.5b_pissa_seed42 --output_json eval.json
+```
+
+### Profile VRAM / throughput / energy
+
+```bash
+python peft_slm/profile.py --config configs/default.yaml --peft_method lora
+python peft_slm/profile.py --config configs/methods/qlora.yaml
+```
+
+Windows: `scripts\profile_consumer_gpu.bat`
+
+## Repository layout
+
+```
+PEFT/
+├── configs/
+│   ├── default.yaml
+│   ├── methods/     # lora, qlora, dora, pissa, loftq, adalora
+│   └── models/      # qwen2.5-1.5b, qwen2.5-7b, llama3-8b
+├── peft_slm/        # train, evaluate, profile, data, prompts
+├── scripts/         # run_train, run_eval_batch, profile helpers
+└── tests/
+```
+
+## Default hyperparameters (`configs/default.yaml`)
+
+| Setting | Value |
+|--------|--------|
+| Learning rate | `2e-4` |
+| Scheduler | cosine, 3% warmup |
+| Rank / alpha | 16 / 32 |
+| Target modules | all linear (attn + FFN) |
+| Effective batch | 128 (micro 2 × accum 64) |
+| Sequence length | 2048 |
+| Epochs | 3 |
+| Seeds | 42, 123, 456 |
+
+## Hardware notes
+
+- **8 GB GPU (e.g. RTX 4060)** — 1.5B LoRA/QLoRA; set `gpu_tdp_watts: 115` for energy estimates
+- **24 GB GPU (e.g. RTX 4090)** — 7B/8B QLoRA; set `gpu_tdp_watts: 450`
+- 7B+ BF16 LoRA often OOM on 24 GB; use QLoRA configs
+
+## Contributing
+
+Issues and pull requests welcome. Please do not commit model weights, private data, or unrelated documents.
+
+## License
+
+Apache 2.0 — see [LICENSE](LICENSE).
