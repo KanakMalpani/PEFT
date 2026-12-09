@@ -1,0 +1,5 @@
+# Q-PiDoRA: NF4-quantized frozen residual, BF16 adapter (m, B, A).
+# The base model is loaded in BF16 so the SVD init sees true weights;
+# peft_factory quantizes each residual after the SVD split.
+peft_method: qpidora
+load_in_4bit: false

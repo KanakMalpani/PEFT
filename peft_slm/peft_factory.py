@@ -15,7 +15,18 @@ from peft import (
 )
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
-SUPPORTED_METHODS = ("lora", "qlora", "dora", "pissa", "loftq", "adalora")
+from peft_slm.pidora import apply_pidora
+
+SUPPORTED_METHODS = (
+    "lora",
+    "qlora",
+    "dora",
+    "pissa",
+    "loftq",
+    "adalora",
+    "pidora",
+    "qpidora",
+)
 
 
 def _bnb_config(cfg: dict[str, Any]) -> BitsAndBytesConfig:
@@ -45,6 +56,11 @@ def build_peft_config(method: str, cfg: dict[str, Any]) -> LoraConfig | AdaLoraC
     method = method.lower()
     if method not in SUPPORTED_METHODS:
         raise ValueError(f"Unsupported method {method}. Choose from {SUPPORTED_METHODS}")
+    if method in ("pidora", "qpidora"):
+        raise ValueError(
+            "PiDoRA/Q-PiDoRA are not LoraConfig methods; build them via "
+            "load_model_and_tokenizer (peft_slm.pidora.apply_pidora)."
+        )
 
     kwargs = _lora_kwargs(cfg)
 
@@ -95,6 +111,26 @@ def load_model_and_tokenizer(cfg: dict[str, Any]) -> tuple[Any, Any]:
         model_kwargs["torch_dtype"] = torch.bfloat16
 
     model = AutoModelForCausalLM.from_pretrained(model_name, **model_kwargs)
+
+    if method in ("pidora", "qpidora"):
+        # PiDoRA replaces targeted linears with SVD-initialized DoRA-style
+        # layers; Q-PiDoRA additionally NF4-quantizes the frozen residual.
+        # The base model is loaded in BF16 here (not bitsandbytes 4-bit) so
+        # the truncated SVD sees the true pretrained weights.
+        apply_pidora(
+            model,
+            target_modules=list(cfg["target_modules"]),
+            r=int(cfg["lora_r"]),
+            alpha=int(cfg["lora_alpha"]),
+            use_rslora=bool(cfg.get("use_rslora", False)),
+            dropout=float(cfg.get("lora_dropout", 0.0)),
+            quantize_residual=(method == "qpidora"),
+        )
+        if cfg.get("gradient_checkpointing", True):
+            model.gradient_checkpointing_enable()
+            if hasattr(model, "enable_input_require_grads"):
+                model.enable_input_require_grads()
+        return model, tokenizer
 
     if use_4bit and cfg.get("gradient_checkpointing", True):
         model = prepare_model_for_kbit_training(

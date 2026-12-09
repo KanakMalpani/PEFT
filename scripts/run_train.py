@@ -9,7 +9,7 @@ from peft_slm.config_merge import merge_config_paths
 from peft_slm.train import train
 
 
-METHODS = ("lora", "qlora", "dora", "pissa", "loftq", "adalora")
+METHODS = ("lora", "qlora", "dora", "pissa", "loftq", "adalora", "pidora", "qpidora")
 MODELS = {
     "qwen2.5-1.5b": "configs/models/qwen2.5-1.5b.yaml",
     "qwen2.5-7b": "configs/models/qwen2.5-7b.yaml",

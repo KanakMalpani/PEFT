@@ -1,6 +1,6 @@
 # Default training / eval hyperparameters for reproducible PEFT experiments
 model_name: Qwen/Qwen2.5-1.5B-Instruct
-peft_method: lora  # lora | qlora | dora | pissa | loftq | adalora
+peft_method: lora  # lora | qlora | dora | pissa | loftq | adalora | pidora | qpidora
 
 # LoRA / PEFT
 lora_r: 16
