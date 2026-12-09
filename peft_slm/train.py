@@ -13,6 +13,7 @@ from trl import SFTTrainer
 from peft_slm.config import load_config
 from peft_slm.data import load_metamath_dataset
 from peft_slm.peft_factory import load_model_and_tokenizer
+from peft_slm.pidora import merge_pidora_to_linear
 from peft_slm.utils import set_seed
 
 
@@ -61,6 +62,14 @@ def train(cfg: dict) -> None:
     trainer.train()
     trainer.save_model(str(output_dir))
     tokenizer.save_pretrained(str(output_dir))
+
+    if str(cfg.get("peft_method", "")).lower() in ("pidora", "qpidora"):
+        # Also export a merged, stock-HF copy so peft_slm.evaluate (which
+        # loads AutoModelForCausalLM) can score PiDoRA checkpoints.
+        merged_dir = output_dir / "merged"
+        merge_pidora_to_linear(model)
+        model.save_pretrained(str(merged_dir))
+        tokenizer.save_pretrained(str(merged_dir))
 
     meta = {
         "model_name": cfg["model_name"],

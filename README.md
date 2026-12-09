@@ -54,7 +54,21 @@ python scripts/run_train.py --method pidora  --model qwen2.5-1.5b --seed 42
 python scripts/run_train.py --method qpidora --model qwen2.5-7b   --seed 42
 ```
 
-Output: `outputs/<model>_<method>_seed<seed>/`
+Output: `outputs/<model>_<method>_seed<seed>/` — plus a `merged/` subfolder
+with the PiDoRA layers folded into plain linear layers, which is what the
+evaluator loads:
+
+```bash
+python peft_slm/evaluate.py --model_path outputs/qwen2.5-1.5b_pidora_seed42 --output_json eval.json
+```
+
+Paper statistics (Welch t-tests + Holm-Bonferroni, companion 15-pair family
+and PiDoRA 6-pair family) and figures can be regenerated with:
+
+```bash
+python scripts/gen_holm_table.py        # writes outputs/stats/*.tex
+python scripts/paper/generate_figures.py
+```
 
 ### Train three seeds (reproducibility protocol)
 

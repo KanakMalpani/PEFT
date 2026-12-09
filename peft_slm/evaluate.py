@@ -19,6 +19,10 @@ from peft_slm.utils import set_seed
 
 def load_for_eval(model_path: str, base_model: str | None = None) -> tuple:
     path = Path(model_path)
+    merged = path / "merged"
+    if (merged / "config.json").exists():
+        # PiDoRA training exports a merged stock-HF copy for evaluation.
+        path = merged
     adapter_cfg = path / "adapter_config.json"
     if adapter_cfg.exists():
         base = base_model or _read_base_from_adapter(path)

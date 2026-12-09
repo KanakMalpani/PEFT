@@ -8,6 +8,7 @@ from peft_slm.pidora import (
     apply_pidora,
     count_pidora_parameters,
     load_pidora_state_dict,
+    merge_pidora_to_linear,
     pidora_state_dict,
     principal_svd_init,
 )
@@ -95,6 +96,21 @@ def test_apply_pidora_replaces_targets_and_freezes_base():
     expected_head = model.lm_head(model.down_proj(model.q_proj(x)))
     assert expected_head.shape == (2, 16)
     assert torch.allclose(model.q_proj.merged_weight(), base_weight.float(), atol=1e-5)
+
+
+def test_merge_pidora_to_linear_preserves_outputs():
+    torch.manual_seed(0)
+    model = _TinyModel()
+    apply_pidora(model, target_modules=["q_proj", "down_proj"], r=4, alpha=32)
+    with torch.no_grad():
+        model.q_proj.lora_A.add_(0.05)
+    x = torch.randn(2, 16)
+    before = model(x)
+    merged = merge_pidora_to_linear(model)
+    assert sorted(merged) == ["down_proj", "q_proj"]
+    assert isinstance(model.q_proj, nn.Linear)
+    assert not isinstance(model.q_proj, PiDoRALinear)
+    assert torch.allclose(model(x), before, atol=1e-5)
 
 
 def test_pidora_state_dict_roundtrip():

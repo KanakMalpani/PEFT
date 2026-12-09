@@ -105,6 +105,8 @@ def load_model_and_tokenizer(cfg: dict[str, Any]) -> tuple[Any, Any]:
         "trust_remote_code": True,
         "device_map": "auto",
     }
+    if cfg.get("use_flash_attention_2", False):
+        model_kwargs["attn_implementation"] = "flash_attention_2"
     if use_4bit:
         model_kwargs["quantization_config"] = _bnb_config(cfg)
     elif cfg.get("bf16", True):

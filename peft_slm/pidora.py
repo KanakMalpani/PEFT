@@ -41,6 +41,7 @@ __all__ = [
     "PiDoRALinear",
     "apply_pidora",
     "count_pidora_parameters",
+    "merge_pidora_to_linear",
     "load_pidora_state_dict",
     "pidora_state_dict",
     "principal_svd_init",
@@ -399,6 +400,37 @@ def apply_pidora(
             module.lora_A.requires_grad_(True)
             module.lora_B.requires_grad_(True)
     return to_replace
+
+
+def merge_pidora_to_linear(model: nn.Module) -> list[str]:
+    """Replace every PiDoRA layer with a plain ``nn.Linear`` (merged weight).
+
+    The merged layer uses the effective weight ``W'`` from
+    :meth:`PiDoRALinear.merged_weight`, so the resulting model is a stock
+    Hugging Face model that ``AutoModelForCausalLM`` / the evaluator can load
+    without knowing about PiDoRA.  Returns the replaced layer names.
+    """
+    to_merge = [
+        name for name, module in model.named_modules() if isinstance(module, PiDoRALinear)
+    ]
+    for name in to_merge:
+        parent, leaf = _parent_and_leaf(model, name)
+        layer = getattr(parent, leaf)
+        linear = nn.Linear(
+            layer.in_features,
+            layer.out_features,
+            bias=layer.bias is not None,
+            device=layer.lora_B.device,
+            dtype=layer.lora_B.dtype,
+        )
+        with torch.no_grad():
+            linear.weight.data = layer.merged_weight().to(
+                dtype=layer.lora_B.dtype, device=layer.lora_B.device
+            )
+            if layer.bias is not None:
+                linear.bias.data = layer.bias.data.clone()
+        setattr(parent, leaf, linear)
+    return to_merge
 
 
 def count_pidora_parameters(model: nn.Module) -> dict[str, int]:
